@@ -68,7 +68,10 @@ Rules that make the labels worth anything:
   merge commit": squash or rebase on a parent strands the children on rewritten
   history, and recovering needs a force-push. A child merged first lands in its
   parent's branch, not on `main`. After a parent merges, check each child's
-  base before touching anything else.
+  base before touching anything else. GitHub may also rebase the child onto
+  the parent's merge commit itself (seen on widmark#35), so a merged child
+  need not be an ancestor of `main`: ask its PR whether it merged, and don't
+  pull into a local copy of a rewritten child.
 - Commit freely on branches, with Conventional Commits messages (the
   `commit-message` skill).
 - Josh often has uncommitted work in the main checkout. Don't stash it, reset
