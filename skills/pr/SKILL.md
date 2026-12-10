@@ -102,6 +102,28 @@ branch on merge. Where the branch survives (auto-delete off, or kept by hand),
 that has not been observed, so check rather than assume; if the base has not
 moved, `gh pr edit <n> --base <trunk>` fixes it with no push.
 
+GitHub can also rewrite the child's branch itself. On bearnz/widmark#35,
+stacked on #34, both merged with a merge commit (2026-12-10), the child's
+timeline reads `added_to_stack`, then `automatic_base_change_succeeded` as #34's
+branch went, then `head_ref_force_pushed` three seconds later. GitHub had moved
+the child's commit off the parent's last commit and onto the parent's merge
+commit: same tree (`ec152af`), new commit (pushed as `3868eb3`, rewritten to
+`3f91a0a`, which the child's own merge commit then took in). That is one
+sighting, so don't count on it happening or not happening. The rule for this
+side is unchanged: a rewrite needs a force-push and the push guard denies it.
+What's new is that GitHub may do one anyway, and two things follow:
+
+- **The local child is no longer an ancestor of the trunk.** Anything that asks
+  "merged?" by ancestry (`git merge-base --is-ancestor`, `git branch -d`) says
+  no about work that shipped. Ask the PR instead
+  (`gh pr view <n> --json state,mergeCommit`), or compare content: the
+  merge-tree and `git cherry` checks in `/clean-gone` both pass on it.
+- **A local checkout of the child is behind a rewritten remote branch.** Don't
+  pull into it; that merges the old commit back in beside its rewritten copy.
+  If the child has merged, cut any further work from the trunk. If it is still
+  open, set the old branch aside and track the rewritten one:
+  `git branch -m <child> <child>-old`, then `git switch --track origin/<child>`.
+
 If review asks for changes on the parent, make them there, then **merge** the
 parent branch into each child (`git merge <parent-branch>`) and push. Do not
 rebase the children: that is a rewrite, and a rewrite needs a force-push.
